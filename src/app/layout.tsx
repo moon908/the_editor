@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { TopLoader } from "@/components/TopLoader";
 import { PDF_TOOLS } from "@/lib/pdf-tools-catalog";
 
 const SITE_URL =
@@ -75,6 +77,12 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "WebSite",
+      name: "PaperlyLabs",
+      alternateName: ["Paperly Labs", "paperlylabs.com"],
+      url: SITE_URL,
+    },
+    {
       "@type": "WebApplication",
       name: "PaperlyLabs",
       url: SITE_URL,
@@ -126,6 +134,9 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-surface-canvas font-sans text-text-primary antialiased min-h-screen flex flex-col">
+        <Suspense fallback={null}>
+          <TopLoader />
+        </Suspense>
         <Navbar />
         <main className="w-full pt-16 bg-surface-canvas flex-1">
           {children}
