@@ -61,11 +61,11 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.02em",
             }}
           >
-            Every PDF tool you need, 100% in your browser.
+            Paperly – Online PDF Editor
           </div>
           <div style={{ fontSize: "28px", color: "#475569", lineHeight: 1.4 }}>
-            Merge, split, compress, organize, sign, protect, and convert PDFs to
-            Word, Excel, PowerPoint, and JPG—with zero file uploads.
+            Edit, manage, and organize PDF documents online. Merge, split,
+            compress, sign, protect, and convert PDFs directly in your browser.
           </div>
         </div>
 

@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     "Split PDF documents by page ranges, fixed page counts, or extract every page into separate PDFs directly in your browser.",
   alternates: { canonical: "/split" },
   openGraph: {
-    title: "Split PDF Online Free | PaperlyLabs",
+    title: "Split PDF Online Free | Paperly",
     description:
       "Separate one page or a whole set of pages into independent PDF files in your browser.",
     url: "/split",

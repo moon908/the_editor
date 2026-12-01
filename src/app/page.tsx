@@ -61,7 +61,7 @@ export default function HomePage() {
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-pure shadow-sm border border-surface-border/60 mb-5">
             <span className="inline-flex items-center justify-center w-2 h-2 rounded-full bg-tool-compress animate-pulse" />
             <span className="text-xs font-semibold text-secondary">
-              Free Web Suite v4.8 Released
+              Paperly Online PDF Editor
             </span>
             <span className="text-secondary/40 font-bold">•</span>
             <span className="text-xs font-bold text-tool-merge inline-flex items-center gap-1">
@@ -74,13 +74,14 @@ export default function HomePage() {
 
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-text-primary max-w-4xl tracking-tight leading-[1.12]">
-            Every tool you need to work with PDFs in one place
+            Paperly — Your All-in-One Online PDF Editor
           </h1>
 
           {/* Subtitle */}
           <p className="text-lg text-text-muted max-w-2xl mt-4">
-            100% free, secure and easy to use. Merge, split, compress,
-            organize, rotate, watermark, and sign PDFs directly in your browser.
+            Edit, manage, and organize PDF documents online with Paperly. Merge,
+            split, compress, rotate, watermark, sign, protect, and convert PDFs
+            directly in your browser.
           </p>
 
           {/* Instant Filter Bar */}

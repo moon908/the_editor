@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     "Reorder, rotate (90°/180°/270°), and delete PDF pages with an interactive visual thumbnail studio directly in your browser.",
   alternates: { canonical: "/organize" },
   openGraph: {
-    title: "Organize, Rotate & Delete PDF Pages | PaperlyLabs",
+    title: "Organize, Rotate & Delete PDF Pages | Paperly",
     description:
       "Sort, rotate, and remove PDF pages visually in your browser with zero uploads.",
     url: "/organize",

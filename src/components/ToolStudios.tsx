@@ -169,7 +169,7 @@ export function PdfToJpgStudio() {
                 >
                   <img
                     src={p.dataUrl}
-                    alt={`Page ${p.pageNumber}`}
+                    alt={`Converted JPG preview of ${file.name} — page ${p.pageNumber}`}
                     className="w-full h-36 object-contain bg-white rounded-lg border border-surface-border"
                   />
                   <div className="flex items-center justify-between text-xs">

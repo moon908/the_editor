@@ -10,19 +10,27 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
   "https://paperlylabs.com";
 
+const DEFAULT_TITLE = "Paperly – Online PDF Editor";
+const DEFAULT_DESCRIPTION =
+  "Edit, manage, and organize PDF documents online with Paperly. A simple and powerful PDF editor for all your document needs.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "PaperlyLabs — Free Online PDF Editor, Converter & Studio",
-    template: "%s | PaperlyLabs",
+    default: DEFAULT_TITLE,
+    template: "%s | Paperly",
   },
-  description:
-    "100% free, private, zero-storage PDF suite. Merge, split, compress, organize, rotate, watermark, sign, protect, and convert PDFs to Word, Excel, PowerPoint, and JPG directly in your browser.",
+  description: DEFAULT_DESCRIPTION,
   keywords: [
+    "Paperly",
+    "PaperlyLabs",
+    "online PDF editor",
     "PDF editor",
     "merge PDF",
     "split PDF",
     "compress PDF",
+    "organize PDF",
+    "rotate PDF",
     "PDF to Word",
     "Word to PDF",
     "PDF to Excel",
@@ -34,14 +42,12 @@ export const metadata: Metadata = {
     "protect PDF",
     "sign PDF",
     "watermark PDF",
-    "client-side PDF tools",
-    "free online PDF tools",
-    "PaperlyLabs",
+    "edit PDF metadata",
   ],
-  authors: [{ name: "PaperlyLabs" }],
-  creator: "PaperlyLabs",
-  publisher: "PaperlyLabs",
-  applicationName: "PaperlyLabs",
+  authors: [{ name: "Paperly", url: SITE_URL }],
+  creator: "Paperly",
+  publisher: "Paperly",
+  applicationName: "Paperly",
   alternates: {
     canonical: "/",
   },
@@ -49,16 +55,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
-    siteName: "PaperlyLabs",
-    title: "PaperlyLabs — Free Online PDF Editor, Converter & Studio",
-    description:
-      "Merge, split, compress, organize, sign, protect, and convert PDFs to Word, Excel, PowerPoint, and JPG—100% in your browser with zero file uploads.",
+    siteName: "Paperly",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "PaperlyLabs — Free Online PDF Editor & Converter",
-    description:
-      "18 free, private, zero-upload PDF tools that run directly in your browser.",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
   robots: {
     index: true,
@@ -77,14 +81,21 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      name: "Paperly",
+      alternateName: "PaperlyLabs",
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon.svg`,
+    },
+    {
       "@type": "WebSite",
-      name: "PaperlyLabs",
-      alternateName: ["Paperly Labs", "paperlylabs.com"],
+      name: "Paperly",
+      alternateName: ["PaperlyLabs", "Paperly Labs", "paperlylabs.com"],
       url: SITE_URL,
     },
     {
-      "@type": "WebApplication",
-      name: "PaperlyLabs",
+      "@type": "SoftwareApplication",
+      name: DEFAULT_TITLE,
       url: SITE_URL,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any",
@@ -94,13 +105,12 @@ const jsonLd = {
         price: "0",
         priceCurrency: "USD",
       },
-      description:
-        "100% client-side PDF toolkit for merging, splitting, compressing, organizing, signing, protecting, and converting PDFs.",
+      description: DEFAULT_DESCRIPTION,
       featureList: PDF_TOOLS.map((t) => t.title),
     },
     {
       "@type": "ItemList",
-      name: "PaperlyLabs PDF Tools",
+      name: "Paperly Online PDF Tools",
       itemListElement: PDF_TOOLS.map((tool, index) => ({
         "@type": "ListItem",
         position: index + 1,

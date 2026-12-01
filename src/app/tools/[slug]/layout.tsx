@@ -17,7 +17,7 @@ export async function generateMetadata({
   }
 
   const title = `${tool.title} Online Free — Fast & Private`;
-  const description = `${tool.description} 100% free, zero-upload browser processing by PaperlyLabs.`;
+  const description = `${tool.description} 100% free, zero-upload browser processing by Paperly.`;
 
   return {
     title,
@@ -27,20 +27,21 @@ export async function generateMetadata({
       `${tool.title} online`,
       `${tool.title} free`,
       `client-side ${tool.title}`,
+      "Paperly",
       "PaperlyLabs",
     ],
     alternates: {
       canonical: tool.href,
     },
     openGraph: {
-      title: `${title} | PaperlyLabs`,
+      title: `${title} | Paperly`,
       description,
       url: tool.href,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | PaperlyLabs`,
+      title: `${title} | Paperly`,
       description,
     },
   };
