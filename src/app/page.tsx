@@ -11,6 +11,7 @@ const FILTER_CHIPS: { id: FilterOption; label: string }[] = [
   { id: "organize", label: "Organize" },
   { id: "optimize", label: "Optimize" },
   { id: "convert", label: "Convert" },
+  { id: "image", label: "Image & Scan" },
   { id: "security", label: "Security & Sign" },
 ];
 

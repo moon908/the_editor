@@ -1,4 +1,4 @@
-export type ToolCategory = "organize" | "optimize" | "convert" | "security";
+export type ToolCategory = "organize" | "optimize" | "convert" | "security" | "image";
 
 export interface PdfToolItem {
   id: string;
@@ -275,6 +275,81 @@ export const PDF_TOOLS: PdfToolItem[] = [
     hoverText: "group-hover:text-secondary",
     badge: { label: "256-BIT AES", bg: "bg-slate-100", text: "text-secondary" },
     footerMeta: "Zero-Knowledge",
+    isClientReady: true,
+  },
+  {
+    id: "scan-enhancer",
+    title: "Scan & Doc Enhancer",
+    description:
+      "Clean up phone photos of documents, remove shadows, boost contrast, and export to PDF.",
+    category: "image",
+    href: "/tools/scan-enhancer",
+    icon: "document_scanner",
+    iconBg: "bg-blue-50",
+    iconText: "text-[#007AFF]",
+    hoverText: "group-hover:text-[#007AFF]",
+    badge: { label: "NEW", bg: "bg-blue-50", text: "text-[#007AFF]" },
+    footerMeta: "Auto Shadow Fix",
+    isClientReady: true,
+  },
+  {
+    id: "image-enhancer",
+    title: "Image Enhancer",
+    description:
+      "Sharpen details, reduce noise, auto-balance lighting, and upscale images 2x.",
+    category: "image",
+    href: "/tools/image-enhancer",
+    icon: "auto_fix_high",
+    iconBg: "bg-indigo-50",
+    iconText: "text-[#5856D6]",
+    hoverText: "group-hover:text-[#5856D6]",
+    badge: { label: "2X UPSCALE", bg: "bg-indigo-50", text: "text-[#5856D6]" },
+    footerMeta: "Before/After Studio",
+    isClientReady: true,
+  },
+  {
+    id: "background-remover",
+    title: "Background Remover",
+    description:
+      "Remove image backgrounds with AI in one click for transparent PNGs or ID photos.",
+    category: "image",
+    href: "/tools/background-remover",
+    icon: "content_cut",
+    iconBg: "bg-sky-50",
+    iconText: "text-[#007AFF]",
+    hoverText: "group-hover:text-[#007AFF]",
+    badge: { label: "AI CUTOUT", bg: "bg-sky-50", text: "text-[#007AFF]" },
+    footerMeta: "Transparent PNG",
+    isClientReady: true,
+  },
+  {
+    id: "ocr-pdf",
+    title: "OCR PDF",
+    description:
+      "Recognize text in scanned PDFs to extract editable text or build searchable PDFs.",
+    category: "convert",
+    href: "/tools/ocr-pdf",
+    icon: "text_fields",
+    iconBg: "bg-orange-50",
+    iconText: "text-[#D75800]",
+    hoverText: "group-hover:text-[#D75800]",
+    badge: { label: "OCR", bg: "bg-orange-50", text: "text-[#D75800]" },
+    footerMeta: "Searchable PDF",
+    isClientReady: true,
+  },
+  {
+    id: "image-compressor",
+    title: "Image Compressor",
+    description:
+      "Compress JPG, PNG, and WebP images and bulk-convert formats with ZIP export.",
+    category: "image",
+    href: "/tools/image-compressor",
+    icon: "photo_size_select_large",
+    iconBg: "bg-emerald-50",
+    iconText: "text-tool-compress",
+    hoverText: "group-hover:text-tool-compress",
+    badge: { label: "BULK ZIP", bg: "bg-emerald-50", text: "text-tool-compress" },
+    footerMeta: "WebP / JPG / PNG",
     isClientReady: true,
   },
 ];

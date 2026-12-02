@@ -15,6 +15,13 @@ import {
   WordToPdfStudio,
 } from "@/components/ToolStudios";
 import {
+  BackgroundRemoverStudio,
+  ImageCompressorStudio,
+  ImageEnhancerStudio,
+  OcrPdfStudio,
+  ScanEnhancerStudio,
+} from "@/components/ImageAndOcrStudios";
+import {
   downloadBytes,
   formatBytes,
   getPdfInfo,
@@ -42,6 +49,11 @@ export default function DynamicToolPage() {
   if (slug === "word-to-pdf") return <WordToPdfStudio />;
   if (slug === "excel-to-pdf") return <ExcelToPdfStudio />;
   if (slug === "powerpoint-to-pdf") return <PowerPointToPdfStudio />;
+  if (slug === "scan-enhancer") return <ScanEnhancerStudio />;
+  if (slug === "image-enhancer") return <ImageEnhancerStudio />;
+  if (slug === "background-remover") return <BackgroundRemoverStudio />;
+  if (slug === "ocr-pdf") return <OcrPdfStudio />;
+  if (slug === "image-compressor") return <ImageCompressorStudio />;
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-6">

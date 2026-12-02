@@ -18,8 +18,10 @@
   "dependencies": {
     "@clerk/nextjs": "^7.9.10",
     "@gsap/react": "^2.1.2",
+    "@imgly/background-removal": "^1.7.0",
     "@neondatabase/serverless": "^1.2.0",
     "@pdfsmaller/pdf-encrypt-lite": "^1.2.0",
+    "browser-image-compression": "^2.0.2",
     "clsx": "^2.1.1",
     "docx": "^9.16.2",
     "dotenv": "^18.0.5",
@@ -35,6 +37,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "tailwind-merge": "^3.7.0",
+    "tesseract.js": "^7.0.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
