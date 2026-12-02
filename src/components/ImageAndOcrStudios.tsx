@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import { downloadBlob, downloadBytes, formatBytes } from "@/lib/pdf-engine";
+import { consumeHandoffFiles, setHandoffFiles } from "@/lib/file-handoff";
 import {
   compressAndConvertImages,
   enhanceDocumentImage,
@@ -18,97 +21,11 @@ import {
   ScanMode,
 } from "@/lib/image-and-ocr-engine";
 
-function RollingProgressRing({
-  percent,
-  size = "sm",
-  color = "currentColor",
-}: {
-  percent: number;
-  size?: "sm" | "lg";
-  color?: string;
-}) {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  if (size === "sm") {
-    return (
-      <span className="inline-flex items-center gap-2">
-        <svg
-          className="w-4 h-4 animate-spin"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle
-            cx="12"
-            cy="12"
-            r="9"
-            stroke={color}
-            strokeOpacity="0.25"
-            strokeWidth="3"
-          />
-          <path
-            d="M21 12a9 9 0 0 0-9-9"
-            stroke={color}
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        </svg>
-        <span className="tabular-nums">{clamped}%</span>
-      </span>
-    );
-  }
-
-  const radius = 28;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <div className="relative inline-flex items-center justify-center w-20 h-20">
-      <svg className="w-20 h-20 -rotate-90" viewBox="0 0 68 68">
-        <circle
-          cx="34"
-          cy="34"
-          r={radius}
-          fill="none"
-          stroke="#E2E8F0"
-          strokeWidth="5"
-        />
-        <circle
-          cx="34"
-          cy="34"
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          className="transition-all duration-200"
-        />
-      </svg>
-      <svg
-        className="absolute inset-0 w-20 h-20 animate-spin"
-        viewBox="0 0 68 68"
-        fill="none"
-      >
-        <path
-          d="M34 6a28 28 0 0 1 19.8 8.2"
-          stroke={color}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeOpacity="0.35"
-        />
-      </svg>
-      <span className="absolute text-sm font-extrabold text-text-primary tabular-nums">
-        {clamped}%
-      </span>
-    </div>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /* 1. Scan & Document Enhancer Studio                                         */
 /* -------------------------------------------------------------------------- */
 export function ScanEnhancerStudio() {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [options, setOptions] = useState<ScanEnhanceOptions>({
@@ -125,7 +42,126 @@ export function ScanEnhancerStudio() {
   const [isExporting, setIsExporting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Live Camera Scanner State
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const mobileCamInputRef = useRef<HTMLInputElement>(null);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setTorchOn(false);
+    setTorchSupported(false);
+  }, []);
+
+  const startCamera = useCallback(
+    async (mode: "environment" | "user" = facingMode) => {
+      stopCamera();
+      setCameraError(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError("Camera API is not supported in this browser. Use Upload or Mobile Camera.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
+          audio: false,
+        });
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const track = stream.getVideoTracks()[0];
+        const caps = track?.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean };
+        setTorchSupported(Boolean(caps?.torch));
+      } catch (err) {
+        setCameraError(
+          err instanceof Error
+            ? `Camera access denied or unavailable (${err.message}).`
+            : "Could not access camera."
+        );
+      }
+    },
+    [facingMode, stopCamera]
+  );
+
+  useEffect(() => {
+    if (isCameraOpen) {
+      startCamera(facingMode);
+    } else {
+      stopCamera();
+    }
+    return () => stopCamera();
+  }, [isCameraOpen, facingMode, startCamera, stopCamera]);
+
+  const handleToggleTorch = async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next } as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      // Ignore if device rejects torch constraint
+    }
+  };
+
+  const handleCaptureFrame = () => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    setShutterFlash(true);
+    setTimeout(() => setShutterFlash(false), 180);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const pageNum = files.length + 1;
+        const capturedFile = new File([blob], `Scan_Page_${pageNum}.jpg`, {
+          type: "image/jpeg",
+        });
+        setFiles((prev) => {
+          const next = [...prev, capturedFile];
+          setActiveIdx(next.length - 1);
+          return next;
+        });
+      },
+      "image/jpeg",
+      0.95
+    );
+  };
+
   const activeFile = files[activeIdx] ?? null;
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) {
+      setFiles(incoming);
+      setActiveIdx(0);
+    }
+  }, []);
 
   useEffect(() => {
     if (!activeFile) {
@@ -203,38 +239,208 @@ export function ScanEnhancerStudio() {
         </p>
       </div>
 
-      {files.length === 0 ? (
-        <FileDropzone
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-          multiple
-          buttonLabel="Select Document Photos"
-          accentColorClass="text-[#007AFF]"
-          accentBgClass="bg-[#007AFF] hover:bg-blue-600"
-          hintText="or drop photos of receipts, notes, or documents here"
-          onFilesSelected={(selected) => {
-            setFiles(selected);
-            setActiveIdx(0);
-          }}
-        />
+      <input
+        ref={mobileCamInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) {
+            const captured = Array.from(e.target.files);
+            setFiles((prev) => {
+              const next = [...prev, ...captured];
+              setActiveIdx(next.length - 1);
+              return next;
+            });
+            setIsCameraOpen(false);
+          }
+          e.target.value = "";
+        }}
+      />
+
+      {isCameraOpen ? (
+        <div className="bg-surface-pure rounded-2xl border border-surface-border p-5 shadow-md space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-tool-merge animate-pulse" />
+              <span className="text-sm font-bold text-text-primary">
+                Document Camera Scanner
+              </span>
+              {files.length > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#007AFF]/10 text-[#007AFF] text-xs font-bold">
+                  {files.length} page{files.length > 1 ? "s" : ""} scanned
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {torchSupported && (
+                <button
+                  type="button"
+                  onClick={handleToggleTorch}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    torchOn ? "bg-[#D75800] text-white" : "bg-[#F2F2F7] text-text-primary"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-base">
+                    {torchOn ? "flash_on" : "flash_off"}
+                  </span>
+                  Flash
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setFacingMode((m) => (m === "environment" ? "user" : "environment"))
+                }
+                className="px-3 py-1.5 rounded-xl bg-[#F2F2F7] hover:bg-slate-200 text-xs font-bold text-text-primary inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base">flip_camera_ios</span>
+                Flip
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCameraOpen(false)}
+                className="px-4 py-1.5 rounded-xl bg-text-primary text-white text-xs font-bold cursor-pointer"
+              >
+                {files.length > 0 ? `Done (${files.length})` : "Close"}
+              </button>
+            </div>
+          </div>
+
+          {cameraError ? (
+            <div className="rounded-xl bg-[#F2F2F7] p-8 text-center space-y-4">
+              <p className="text-sm font-bold text-error">{cameraError}</p>
+              <button
+                type="button"
+                onClick={() => mobileCamInputRef.current?.click()}
+                className="px-6 py-2.5 rounded-xl bg-[#007AFF] text-white text-xs font-bold cursor-pointer"
+              >
+                Use Device Camera App Instead
+              </button>
+            </div>
+          ) : (
+            <div className="relative rounded-2xl bg-black overflow-hidden flex items-center justify-center max-h-[540px]">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="w-full max-h-[540px] object-contain"
+              />
+              {/* Document Framing Corner Guides */}
+              <div className="pointer-events-none absolute inset-6 sm:inset-10 border border-white/25 rounded-lg">
+                <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-[#007AFF] rounded-tl" />
+                <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-[#007AFF] rounded-tr" />
+                <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-[#007AFF] rounded-bl" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-[#007AFF] rounded-br" />
+              </div>
+              {shutterFlash && (
+                <div className="absolute inset-0 bg-white/80 pointer-events-none" />
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-center gap-4 pt-1">
+            <button
+              type="button"
+              disabled={Boolean(cameraError)}
+              onClick={handleCaptureFrame}
+              className="px-8 py-3.5 rounded-full bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold text-sm shadow-lg inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-xl">photo_camera</span>
+              Capture Page
+            </button>
+            {files.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsCameraOpen(false)}
+                className="px-6 py-3.5 rounded-full bg-tool-compress hover:bg-emerald-600 text-white font-bold text-sm shadow-md cursor-pointer"
+              >
+                Enhance &amp; Export ({files.length}) →
+              </button>
+            )}
+          </div>
+        </div>
+      ) : files.length === 0 ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCameraOpen(true)}
+              className="px-7 py-3.5 rounded-full bg-[#007AFF] hover:bg-blue-600 text-white font-bold text-sm shadow-lg hover:shadow-xl transition-all inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-xl">photo_camera</span>
+              Open Camera Scanner
+            </button>
+            <button
+              type="button"
+              onClick={() => mobileCamInputRef.current?.click()}
+              className="px-6 py-3.5 rounded-full bg-[#F2F2F7] hover:bg-slate-200 text-text-primary font-bold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-xl text-[#5856D6]">
+                smartphone
+              </span>
+              Native Mobile Camera
+            </button>
+          </div>
+          <FileDropzone
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            multiple
+            buttonLabel="Select Document Photos"
+            accentColorClass="text-[#007AFF]"
+            accentBgClass="bg-[#007AFF] hover:bg-blue-600"
+            hintText="or drop photos of receipts, notes, or documents here"
+            onFilesSelected={(selected) => {
+              setFiles(selected);
+              setActiveIdx(0);
+            }}
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 bg-surface-pure rounded-2xl border border-surface-border p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 overflow-x-auto">
                 {files.map((f, idx) => (
-                  <button
-                    key={`${f.name}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveIdx(idx)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      idx === activeIdx
-                        ? "bg-[#007AFF] text-white"
-                        : "bg-[#F2F2F7] text-text-primary hover:bg-slate-200"
-                    }`}
-                  >
-                    Page {idx + 1}
-                  </button>
+                  <div key={`${f.name}-${idx}`} className="inline-flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setActiveIdx(idx)}
+                      className={`px-3 py-1.5 rounded-l-lg text-xs font-bold transition-colors cursor-pointer ${
+                        idx === activeIdx
+                          ? "bg-[#007AFF] text-white"
+                          : "bg-[#F2F2F7] text-text-primary hover:bg-slate-200"
+                      } ${files.length === 1 ? "rounded-r-lg" : ""}`}
+                    >
+                      Page {idx + 1}
+                    </button>
+                    {files.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label={`Remove page ${idx + 1}`}
+                        onClick={() => {
+                          setFiles((prev) => prev.filter((_, i) => i !== idx));
+                          setActiveIdx((cur) => Math.max(0, cur >= idx ? cur - 1 : cur));
+                        }}
+                        className={`px-1.5 py-1.5 rounded-r-lg text-xs font-bold cursor-pointer ${
+                          idx === activeIdx
+                            ? "bg-blue-700 text-white"
+                            : "bg-slate-200 text-secondary hover:text-tool-merge"
+                        }`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setIsCameraOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#007AFF]/10 hover:bg-[#007AFF]/20 text-[#007AFF] text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm">photo_camera</span>
+                  + Scan Page
+                </button>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -262,8 +468,8 @@ export function ScanEnhancerStudio() {
 
             <div className="relative rounded-xl bg-[#F2F2F7] min-h-[420px] flex items-center justify-center overflow-hidden p-4">
               {isProcessing && (
-                <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-text-primary/80 text-white text-xs font-semibold">
-                  Enhancing...
+                <span className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-text-primary/85 text-white text-xs font-semibold">
+                  <RollingProgressRing size="sm" color="#FFFFFF" />
                 </span>
               )}
               {(showOriginal ? originalUrl : previewUrl || originalUrl) && (
@@ -386,11 +592,13 @@ export function ScanEnhancerStudio() {
                 type="button"
                 disabled={isExporting}
                 onClick={handleExportPdf}
-                className="w-full py-3 rounded-xl bg-[#007AFF] hover:bg-blue-600 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[#007AFF] hover:bg-blue-600 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center"
               >
-                {isExporting
-                  ? "Exporting..."
-                  : `Export ${files.length > 1 ? `${files.length} Pages ` : ""}as PDF`}
+                {isExporting ? (
+                  <RollingProgressRing size="sm" color="#FFFFFF" />
+                ) : (
+                  `Export ${files.length > 1 ? `${files.length} Pages ` : ""}as PDF`
+                )}
               </button>
               <button
                 type="button"
@@ -399,6 +607,34 @@ export function ScanEnhancerStudio() {
                 className="w-full py-2.5 rounded-xl border border-surface-border hover:bg-[#F2F2F7] text-text-primary font-bold text-xs cursor-pointer"
               >
                 Download Current Page as JPG
+              </button>
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={async () => {
+                  if (files.length === 0) return;
+                  setIsExporting(true);
+                  try {
+                    const blobs: Blob[] = [];
+                    for (const f of files) {
+                      const res = await enhanceDocumentImage(f, options);
+                      blobs.push(res.blob);
+                    }
+                    const pdfBytes = await exportBlobsToPdf(blobs);
+                    const copy = new Uint8Array(pdfBytes.byteLength);
+                    copy.set(pdfBytes);
+                    const pdfFile = new File([copy], "Scanned_Document.pdf", {
+                      type: "application/pdf",
+                    });
+                    setHandoffFiles([pdfFile]);
+                    router.push("/tools/ocr-pdf");
+                  } finally {
+                    setIsExporting(false);
+                  }
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#F2F2F7] hover:bg-slate-200 text-[#D75800] font-bold text-xs cursor-pointer"
+              >
+                Next: Run OCR on Scanned PDF →
               </button>
             </div>
           </div>
@@ -418,6 +654,11 @@ export function ImageEnhancerStudio() {
   const [dimensions, setDimensions] = useState<{ w: number; h: number } | null>(null);
   const [splitPct, setSplitPct] = useState(50);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) setFile(incoming[0]);
+  }, []);
   const [options, setOptions] = useState<PhotoEnhanceOptions>({
     scale: 2,
     autoEnhance: true,
@@ -517,8 +758,8 @@ export function ImageEnhancerStudio() {
             {/* Interactive Before / After Split Preview */}
             <div className="relative rounded-xl bg-[#F2F2F7] min-h-[420px] flex items-center justify-center overflow-hidden select-none p-4">
               {isProcessing && (
-                <span className="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-text-primary/80 text-white text-xs font-semibold">
-                  Processing...
+                <span className="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full bg-text-primary/85 text-white text-xs font-semibold">
+                  <RollingProgressRing size="sm" color="#FFFFFF" />
                 </span>
               )}
               {originalUrl && (
@@ -650,6 +891,7 @@ export function ImageEnhancerStudio() {
 /* 3. Background Remover Studio                                               */
 /* -------------------------------------------------------------------------- */
 export function BackgroundRemoverStudio() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [bgColor, setBgColor] = useState<string | null>(null);
   const [customHex, setCustomHex] = useState("#007AFF");
@@ -659,6 +901,11 @@ export function BackgroundRemoverStudio() {
   const [progressPct, setProgressPct] = useState(0);
   const [progressStage, setProgressStage] = useState<string>("Initializing");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) setFile(incoming[0]);
+  }, []);
 
   const handleRemove = async (selectedColor: string | null = bgColor) => {
     if (!file) return;
@@ -784,18 +1031,35 @@ export function BackgroundRemoverStudio() {
               )}
             </button>
             {resultBlob && (
-              <button
-                type="button"
-                onClick={() =>
-                  downloadBlob(
-                    resultBlob,
-                    `${file.name.replace(/\.[^.]+$/, "")}_nobg.png`
-                  )
-                }
-                className="px-6 py-3 rounded-xl bg-tool-compress hover:bg-emerald-600 text-white font-bold text-sm shadow-md cursor-pointer"
-              >
-                Download PNG
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadBlob(
+                      resultBlob,
+                      `${file.name.replace(/\.[^.]+$/, "")}_nobg.png`
+                    )
+                  }
+                  className="px-6 py-3 rounded-xl bg-tool-compress hover:bg-emerald-600 text-white font-bold text-sm shadow-md cursor-pointer"
+                >
+                  Download PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextFile = new File(
+                      [resultBlob],
+                      `${file.name.replace(/\.[^.]+$/, "")}_nobg.png`,
+                      { type: "image/png" }
+                    );
+                    setHandoffFiles([nextFile]);
+                    router.push("/tools/image-compressor");
+                  }}
+                  className="px-4 py-3 rounded-xl bg-[#F2F2F7] hover:bg-slate-200 text-text-primary font-bold text-xs cursor-pointer"
+                >
+                  Next: Compress →
+                </button>
+              </>
             )}
           </div>
 
@@ -840,6 +1104,11 @@ export function OcrPdfStudio() {
   const [result, setResult] = useState<OcrPdfResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) setFile(incoming[0]);
+  }, []);
 
   const handleRunOcr = async () => {
     if (!file) return;
@@ -993,6 +1262,7 @@ export function OcrPdfStudio() {
 /* 5. Image Compressor & Bulk Converter Studio                                */
 /* -------------------------------------------------------------------------- */
 export function ImageCompressorStudio() {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<ImageOutputFormat>("image/webp");
   const [quality, setQuality] = useState(0.82);
@@ -1002,6 +1272,11 @@ export function ImageCompressorStudio() {
   const [results, setResults] = useState<ImageCompressItemResult[]>([]);
   const [zipBlob, setZipBlob] = useState<Blob | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) setFiles(incoming);
+  }, []);
 
   const handleCompress = async () => {
     if (files.length === 0) return;
@@ -1166,6 +1441,21 @@ export function ImageCompressorStudio() {
                 className="px-6 py-3 rounded-xl bg-[#007AFF] hover:bg-blue-600 text-white font-bold text-sm shadow-md cursor-pointer"
               >
                 Download All (.zip) • Saved {savedPct}%
+              </button>
+            )}
+            {results.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextFiles = results.map(
+                    (r) => new File([r.blob], r.outputName, { type: r.blob.type })
+                  );
+                  setHandoffFiles(nextFiles);
+                  router.push("/tools/jpg-to-pdf");
+                }}
+                className="px-4 py-3 rounded-xl bg-[#F2F2F7] hover:bg-slate-200 text-text-primary font-bold text-xs cursor-pointer"
+              >
+                Next: Combine as PDF →
               </button>
             )}
           </div>

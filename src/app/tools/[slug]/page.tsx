@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import {
   ExcelToPdfStudio,
   PdfToExcelStudio,
@@ -22,6 +23,14 @@ import {
   ScanEnhancerStudio,
 } from "@/components/ImageAndOcrStudios";
 import {
+  ComparePdfStudio,
+  CropPdfStudio,
+  FillPdfStudio,
+  PageNumbersStudio,
+  PassportPhotoStudio,
+  RedactPdfStudio,
+} from "@/components/AdvancedToolStudios";
+import {
   downloadBytes,
   formatBytes,
   getPdfInfo,
@@ -31,6 +40,7 @@ import {
   watermarkPdf,
 } from "@/lib/pdf-engine";
 import { PDF_TOOLS } from "@/lib/pdf-tools-catalog";
+import { consumeHandoffFiles } from "@/lib/file-handoff";
 
 export default function DynamicToolPage() {
   const params = useParams<{ slug: string }>();
@@ -54,6 +64,12 @@ export default function DynamicToolPage() {
   if (slug === "background-remover") return <BackgroundRemoverStudio />;
   if (slug === "ocr-pdf") return <OcrPdfStudio />;
   if (slug === "image-compressor") return <ImageCompressorStudio />;
+  if (slug === "redact-pdf") return <RedactPdfStudio />;
+  if (slug === "fill-pdf") return <FillPdfStudio />;
+  if (slug === "crop-pdf") return <CropPdfStudio />;
+  if (slug === "page-numbers") return <PageNumbersStudio />;
+  if (slug === "passport-photo") return <PassportPhotoStudio />;
+  if (slug === "compare-pdf") return <ComparePdfStudio />;
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-6">
@@ -98,6 +114,11 @@ function JpgToPdfStudio() {
   const [images, setImages] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const incoming = consumeHandoffFiles();
+    if (incoming.length > 0) setImages(incoming);
+  }, []);
 
   const handleConvert = async () => {
     if (images.length === 0) return;
@@ -166,9 +187,13 @@ function JpgToPdfStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-amber-600 hover:bg-amber-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[160px]"
           >
-            {isProcessing ? "Converting..." : "Convert to PDF"}
+            {isProcessing ? (
+              <RollingProgressRing size="sm" color="#FFFFFF" />
+            ) : (
+              "Convert to PDF"
+            )}
           </button>
         </div>
       )}
@@ -330,9 +355,13 @@ function WatermarkStudio() {
               type="button"
               disabled={isProcessing}
               onClick={handleApply}
-              className="mt-4 w-full py-3 rounded-full bg-pink-600 hover:bg-pink-700 text-white font-bold text-sm shadow-md cursor-pointer"
+              className="mt-4 w-full py-3 rounded-full bg-pink-600 hover:bg-pink-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center"
             >
-              {isProcessing ? "Applying..." : "Apply Watermark & Download"}
+              {isProcessing ? (
+                <RollingProgressRing size="sm" color="#FFFFFF" />
+              ) : (
+                "Apply Watermark & Download"
+              )}
             </button>
           </div>
         </div>

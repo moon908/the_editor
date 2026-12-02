@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import {
   downloadBlob,
   formatBytes,
@@ -202,12 +203,16 @@ export default function SplitPdfPage() {
               type="button"
               disabled={isProcessing}
               onClick={handleSplit}
-              className="w-full py-3.5 px-6 rounded-full bg-tool-split hover:bg-indigo-600 disabled:opacity-50 text-white font-bold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-6 rounded-full bg-tool-split hover:bg-indigo-600 disabled:opacity-75 text-white font-bold text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">
-                {isProcessing ? "hourglass_top" : "call_split"}
-              </span>
-              <span>{isProcessing ? "Splitting..." : "Split PDF"}</span>
+              {isProcessing ? (
+                <RollingProgressRing size="sm" color="#FFFFFF" />
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-xl">call_split</span>
+                  <span>Split PDF</span>
+                </>
+              )}
             </button>
           </div>
         </div>

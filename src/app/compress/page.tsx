@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import {
   compressPdf,
   downloadBytes,
@@ -299,18 +300,22 @@ export default function CompressPdfPage() {
               type="button"
               disabled={isProcessing}
               onClick={handleCompress}
-              className="w-full py-3.5 px-6 rounded-full bg-tool-compress hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-base shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-6 rounded-full bg-tool-compress hover:bg-emerald-600 disabled:opacity-75 text-white font-bold text-base shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">
-                {isProcessing ? "hourglass_top" : "compress"}
-              </span>
-              <span>
-                {isProcessing
-                  ? progress
-                    ? `Compressing page ${progress.current} / ${progress.total}...`
-                    : "Optimizing PDF..."
-                  : "Compress PDF"}
-              </span>
+              {isProcessing ? (
+                <RollingProgressRing
+                  percent={
+                    progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                  }
+                  size="sm"
+                  color="#FFFFFF"
+                />
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-xl">compress</span>
+                  <span>Compress PDF</span>
+                </>
+              )}
             </button>
           </div>
         </section>

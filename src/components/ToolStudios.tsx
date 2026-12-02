@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import { downloadBlob, downloadBytes, formatBytes } from "@/lib/pdf-engine";
 import {
   excelToPdf,
@@ -140,13 +141,19 @@ export function PdfToJpgStudio() {
               type="button"
               disabled={isProcessing}
               onClick={handleConvert}
-              className="px-8 py-3 rounded-full bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+              className="px-8 py-3 rounded-full bg-cyan-600 hover:bg-cyan-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[160px]"
             >
-              {isProcessing
-                ? progress
-                  ? `Rendering page ${progress.current}/${progress.total}...`
-                  : "Rendering..."
-                : "Convert to JPG"}
+              {isProcessing ? (
+                <RollingProgressRing
+                  percent={
+                    progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                  }
+                  size="sm"
+                  color="#FFFFFF"
+                />
+              ) : (
+                "Convert to JPG"
+              )}
             </button>
 
             {zipResult && pages.length > 1 && (
@@ -359,9 +366,13 @@ export function ProtectPdfStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleProtect}
-            className="px-8 py-3 rounded-full bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-slate-800 hover:bg-slate-900 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[200px]"
           >
-            {isProcessing ? "Encrypting..." : "Encrypt & Download PDF"}
+            {isProcessing ? (
+              <RollingProgressRing size="sm" color="#FFFFFF" />
+            ) : (
+              "Encrypt & Download PDF"
+            )}
           </button>
         </div>
       )}
@@ -474,13 +485,19 @@ export function PdfToWordStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[200px]"
           >
-            {isProcessing
-              ? progress
-                ? `Converting page ${progress.current}/${progress.total}...`
-                : "Converting..."
-              : "Convert to Word (.docx)"}
+            {isProcessing ? (
+              <RollingProgressRing
+                percent={
+                  progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                }
+                size="sm"
+                color="#FFFFFF"
+              />
+            ) : (
+              "Convert to Word (.docx)"
+            )}
           </button>
         </div>
       )}
@@ -555,13 +572,19 @@ export function PdfToPowerPointStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-orange-600 hover:bg-orange-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[220px]"
           >
-            {isProcessing
-              ? progress
-                ? `Building slide ${progress.current}/${progress.total}...`
-                : "Converting..."
-              : "Convert to PowerPoint (.pptx)"}
+            {isProcessing ? (
+              <RollingProgressRing
+                percent={
+                  progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                }
+                size="sm"
+                color="#FFFFFF"
+              />
+            ) : (
+              "Convert to PowerPoint (.pptx)"
+            )}
           </button>
         </div>
       )}
@@ -638,13 +661,19 @@ export function PdfToExcelStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[200px]"
           >
-            {isProcessing
-              ? progress
-                ? `Extracting page ${progress.current}/${progress.total}...`
-                : "Extracting..."
-              : "Convert to Excel (.xlsx)"}
+            {isProcessing ? (
+              <RollingProgressRing
+                percent={
+                  progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                }
+                size="sm"
+                color="#FFFFFF"
+              />
+            ) : (
+              "Convert to Excel (.xlsx)"
+            )}
           </button>
         </div>
       )}
@@ -722,9 +751,13 @@ export function WordToPdfStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-blue-700 hover:bg-blue-800 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[150px]"
           >
-            {isProcessing ? "Converting..." : "Convert to PDF"}
+            {isProcessing ? (
+              <RollingProgressRing size="sm" color="#FFFFFF" />
+            ) : (
+              "Convert to PDF"
+            )}
           </button>
         </div>
       )}
@@ -831,9 +864,13 @@ export function ExcelToPdfStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-teal-700 hover:bg-teal-800 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[150px]"
           >
-            {isProcessing ? "Converting..." : "Convert to PDF"}
+            {isProcessing ? (
+              <RollingProgressRing size="sm" color="#FFFFFF" />
+            ) : (
+              "Convert to PDF"
+            )}
           </button>
         </div>
       )}
@@ -915,13 +952,19 @@ export function PowerPointToPdfStudio() {
             type="button"
             disabled={isProcessing}
             onClick={handleConvert}
-            className="px-8 py-3 rounded-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold text-sm shadow-md cursor-pointer"
+            className="px-8 py-3 rounded-full bg-amber-600 hover:bg-amber-700 disabled:opacity-80 text-white font-bold text-sm shadow-md cursor-pointer inline-flex items-center justify-center min-w-[150px]"
           >
-            {isProcessing
-              ? progress
-                ? `Converting slide ${progress.current}/${progress.total}...`
-                : "Converting..."
-              : "Convert to PDF"}
+            {isProcessing ? (
+              <RollingProgressRing
+                percent={
+                  progress ? Math.round((progress.current / progress.total) * 100) : undefined
+                }
+                size="sm"
+                color="#FFFFFF"
+              />
+            ) : (
+              "Convert to PDF"
+            )}
           </button>
         </div>
       )}

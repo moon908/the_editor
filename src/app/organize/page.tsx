@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import {
   downloadBytes,
   formatBytes,
@@ -378,14 +379,16 @@ export default function OrganizePdfPage() {
               type="button"
               disabled={activeCount === 0 || isProcessing}
               onClick={handleApply}
-              className="inline-flex items-center gap-2 bg-tool-organize hover:bg-cyan-600 disabled:opacity-40 text-white font-bold text-sm px-6 py-2.5 rounded-full shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 bg-tool-organize hover:bg-cyan-600 disabled:opacity-40 text-white font-bold text-sm px-6 py-2.5 rounded-full shadow-md transition-all cursor-pointer min-w-[180px]"
             >
-              <span className="material-symbols-outlined text-lg">
-                {isProcessing ? "hourglass_top" : "download"}
-              </span>
-              <span>
-                {isProcessing ? "Saving..." : "Apply & Download PDF"}
-              </span>
+              {isProcessing ? (
+                <RollingProgressRing size="sm" color="#FFFFFF" />
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-lg">download</span>
+                  <span>Apply &amp; Download PDF</span>
+                </>
+              )}
             </button>
           </div>
         </>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileDropzone } from "@/components/FileDropzone";
+import { RollingProgressRing } from "@/components/RollingProgressRing";
 import {
   downloadBytes,
   formatBytes,
@@ -334,10 +335,14 @@ export default function MergePdfPage() {
             onClick={handleMerge}
             className="w-full py-3.5 px-6 rounded-full bg-tool-merge hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-base shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-xl">
-              {isProcessing ? "hourglass_top" : "call_merge"}
-            </span>
-            <span>{isProcessing ? "Merging PDFs..." : "Merge PDF"}</span>
+            {isProcessing ? (
+              <RollingProgressRing size="sm" color="#FFFFFF" />
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-xl">call_merge</span>
+                <span>Merge PDF</span>
+              </>
+            )}
           </button>
 
           {queue.length > 0 && (

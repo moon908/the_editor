@@ -146,6 +146,80 @@ function canvasToBlob(
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Failed to read processed blob."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+let imageWorker: Worker | null = null;
+let workerReqId = 0;
+const workerCallbacks = new Map<
+  number,
+  {
+    resolve: (res: { blob: Blob; dataUrl: string; width: number; height: number }) => void;
+    reject: (err: Error) => void;
+  }
+>();
+
+function getOrCreateImageWorker(): Worker | null {
+  if (
+    typeof window === "undefined" ||
+    typeof Worker === "undefined" ||
+    typeof OffscreenCanvas === "undefined"
+  ) {
+    return null;
+  }
+  if (!imageWorker) {
+    imageWorker = new Worker(
+      new URL("../workers/image-processor.worker.ts", import.meta.url)
+    );
+    imageWorker.onmessage = async (
+      event: MessageEvent<{
+        id: number;
+        ok: boolean;
+        blob?: Blob;
+        width?: number;
+        height?: number;
+        error?: string;
+      }>
+    ) => {
+      const { id, ok, blob, width, height, error } = event.data;
+      const cb = workerCallbacks.get(id);
+      if (!cb) return;
+      workerCallbacks.delete(id);
+      if (!ok || !blob || !width || !height) {
+        cb.reject(new Error(error || "Worker processing failed."));
+        return;
+      }
+      try {
+        const dataUrl = await blobToDataUrl(blob);
+        cb.resolve({ blob, dataUrl, width, height });
+      } catch (err) {
+        cb.reject(err instanceof Error ? err : new Error("Blob conversion failed."));
+      }
+    };
+  }
+  return imageWorker;
+}
+
+async function runInImageWorker(
+  payload:
+    | { kind: "scan"; file: File; options: ScanEnhanceOptions }
+    | { kind: "photo"; file: File; options: PhotoEnhanceOptions }
+): Promise<{ blob: Blob; dataUrl: string; width: number; height: number } | null> {
+  const worker = getOrCreateImageWorker();
+  if (!worker) return null;
+  const id = ++workerReqId;
+  return new Promise((resolve, reject) => {
+    workerCallbacks.set(id, { resolve, reject });
+    worker.postMessage({ id, ...payload });
+  });
+}
+
 /**
  * 1. Scan & Document Enhancer
  * Cleans up phone-captured documents (shadow normalization, contrast boost, B&W scan, sharpen).
@@ -154,6 +228,13 @@ export async function enhanceDocumentImage(
   file: File,
   options: ScanEnhanceOptions
 ): Promise<{ blob: Blob; dataUrl: string; width: number; height: number }> {
+  try {
+    const workerRes = await runInImageWorker({ kind: "scan", file, options });
+    if (workerRes) return workerRes;
+  } catch {
+    // Fall back to main-thread Canvas if OffscreenCanvas worker is unsupported
+  }
+
   const img = await loadImageFromFile(file);
   const rotated = options.rotation === 90 || options.rotation === 270;
   const targetW = rotated ? img.naturalHeight : img.naturalWidth;
@@ -290,6 +371,13 @@ export async function enhancePhotoImage(
   file: File,
   options: PhotoEnhanceOptions
 ): Promise<{ blob: Blob; dataUrl: string; width: number; height: number }> {
+  try {
+    const workerRes = await runInImageWorker({ kind: "photo", file, options });
+    if (workerRes) return workerRes;
+  } catch {
+    // Fall back to main-thread Canvas if OffscreenCanvas worker is unsupported
+  }
+
   const img = await loadImageFromFile(file);
   const maxBase = 2000;
   const baseScale = Math.min(1, maxBase / Math.max(img.naturalWidth, img.naturalHeight));
